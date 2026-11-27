@@ -1,0 +1,69 @@
+# Project status
+
+Last updated: 2026-11-28. Everything below was run against the **local** Supabase stack (Docker) unless stated
+otherwise.
+
+## Release checks (local)
+
+| Check | Command / method | Result |
+|---|---|---|
+| Migrations from scratch | `supabase db reset` (001–024) | 24 applied, no errors |
+| Migration rollback | `supabase/rollback/024…009_down.sql`, then schema fingerprint | identical to the 001–008 schema (columns, constraints, indexes, policies, enums, triggers, buckets) |
+| Idempotent re-apply | 009–024 re-run with `psql -v ON_ERROR_STOP=1` | no errors |
+| pgTAP: schema, RLS, constraints, workflows | `supabase test db` | **289 / 289** (empty database and with demo data) |
+| plpgsql lint | `supabase db lint --level warning` | 0 issues |
+| HTTP smoke: GoTrue, PostgREST, Storage | `python supabase/tests/http/local_api_smoke.py` | **23 / 23** |
+| Backend (FastAPI + local Supabase) | `pytest` in `python:3.12-slim` | **9 / 9** |
+| Frontend production build | `npm run build` | pass |
+| Frontend build for Vercel | `VERCEL=1 npm run build` | Build Output API v3 (`__server` Node.js function + static) |
+| TypeScript | `npx tsc --noEmit` | 0 errors |
+| Firebase | `grep -r firebase frontend/src frontend/package.json` | none |
+| Demo seed | `backend/scripts/seed_demo.py --local` (run twice) | idempotent |
+| Responsive (UI-010) | in-app browser, 360 px | no horizontal page scroll on public and merchant pages |
+
+### Browser walk-through (local, 2026-11-28)
+
+Registration with role and password policy · sign-in blocked until e-mail verified · verification link ·
+merchant store application (field validation) → Pending · product with sizes and variant price (price
+validation) · per-size stock change persisted after reload · sign-out and protected-route redirect ·
+operator-created administrator forced to change password · application approval · administrator kept out of
+merchant and customer areas · customer catalogue showing only the verified store's product with
+availability labels (network payload checked: no quantities) · wardrobe add with validation · rule-based
+outfit suggestions and the "no outfit" message · QR manual lookup (unknown code and product code) · same flow
+re-checked with the seeded demo accounts after the same-origin API change.
+
+## What the database tests cover
+
+| Suite | Assertions | Covers |
+|---|---|---|
+| `01_schema_security.sql` | 60 | tables, enums, constraints, RLS on every table, grants, function hardening, buckets, seed |
+| `02_roles_auth.sql` | 35 | secure sign-up, role immutability, protected profile fields, administrator creation, lockout |
+| `03_stores.sql` | 54 | one store per merchant, approval transitions, re-verification, notifications, visibility, e-mail gate |
+| `04_products_inventory.sql` | 64 | ownership, per-store SKU, price/stock rules, sizes, totals, low-stock alerts, catalogue, QR, archive/purge |
+| `05_wardrobe_outfits.sql` | 36 | wardrobe isolation, administrator exclusion, mandatory fields, outfit rules, nothing persisted |
+| `06_orders_notifications_storage.sql` | 40 | read-only orders, snapshots, notification scoping, storage path ownership |
+
+## Hosted deployment
+
+| Item | Status |
+|---|---|
+| GitHub repository | published (see the repository's `main` branch) |
+| Hosted Supabase demo project | **not yet created** — instructions in `VERCEL_DEPLOYMENT.md` §1 |
+| Vercel project (Services) | **not yet created** — `vercel.json` prepared; instructions in `VERCEL_DEPLOYMENT.md` §2 |
+| Public URL | none yet — the application is not live |
+
+## Known limitations and open work
+
+- **QR scanning**: manual code entry only; camera scanning (FR-056, FR-060) is not implemented.
+- **Orders**: tables, read-only views and RLS are done; there is no import from an order data source yet (SDD gap G-10), so order pages show the empty state.
+- **Store logo upload**: bucket and policy exist; no upload control in the UI.
+- **Merchant registration** (FR-153): the store application is submitted after the merchant's first sign-in, not inside the sign-up form.
+- **Reports**: inventory, catalogue, pricing and low-stock reports are computed in the browser from the merchant's own rows; no charts, no reporting period, no FastAPI report endpoints yet.
+- **Session timeout** (FR-151): 30-minute idle sign-out implemented, not yet tested.
+- **Account recovery** (FR-008): pages exist and the 30-minute OTP is configured; not tested end to end.
+- **Not done**: Playwright end-to-end suite, accessibility (axe / WCAG 2.1 AA) audit, k6 load test (NFR-001..008), daily backups (NFR-028), account deletion (G-19).
+- **Placeholders**: product categories and outfit rules are placeholders until SRS Appendix B and the colour rule (G-1, G-2) are supplied.
+- **Legacy pages**: early-access/waitlist pages from the earlier prototype are still present but are not on any role path.
+- **AI virtual try-on (FASHN VTON + LoRA)**: separate research component, **not integrated and not trained** in this repository; see `ai-vton-integration-plan.md`.
+
+Requirement-level status: `requirement-implementation-matrix.md`.

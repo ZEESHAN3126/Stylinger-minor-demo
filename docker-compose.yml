@@ -1,0 +1,14 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stylinger-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Hot reload — mounts source so changes reflect without rebuild
+      - ./backend:/app
+    env_file:
+      - ./backend/.env
+    restart: unless-stopped
