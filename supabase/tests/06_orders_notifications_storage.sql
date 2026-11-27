@@ -2,6 +2,7 @@
 -- (SEC-07, SEC-10..12, ORD-01..03, NOT-01, FR-176)
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select no_plan();
 
 create function pg_temp.mk_user(p_id uuid, p_email text, p_meta jsonb, p_confirmed boolean default true)

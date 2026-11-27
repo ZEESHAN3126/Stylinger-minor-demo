@@ -1,6 +1,7 @@
 -- 01_schema_security.sql: structure, grants and function hardening (SEC-13, D-03, D-16, D-18..20)
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select no_plan();
 
 -- Tables
@@ -85,6 +86,10 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
                                 'auth_login_status','auth_record_login_failure','auth_record_login_success')), 0,
           'legacy helpers, trigger fns and lockout fns not executable by authenticated (E-5)');
 select ok(has_function_privilege('service_role', 'public.auth_record_login_failure(text)', 'EXECUTE'), 'service_role can record login failures');
+select ok(has_table_privilege('service_role', 'public.profiles', 'SELECT, INSERT, UPDATE, DELETE')
+          and has_table_privilege('service_role', 'public.product_sizes', 'SELECT, INSERT, UPDATE, DELETE')
+          and has_table_privilege('service_role', 'public.orders', 'INSERT'),
+          'service_role has full table privileges (025, needed on hosted projects)');
 select ok(not has_function_privilege('authenticated', 'app_private.notify(uuid, public.notification_type, text, text)', 'EXECUTE'),
           'authenticated cannot call app_private.notify');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace

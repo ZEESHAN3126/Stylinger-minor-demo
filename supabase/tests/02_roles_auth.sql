@@ -1,6 +1,7 @@
 -- 02_roles_auth.sql: role immutability, secure signup, lockout (SEC-01..03, FR-012, FR-150, FR-177)
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select no_plan();
 
 create function pg_temp.mk_user(p_id uuid, p_email text, p_meta jsonb, p_confirmed boolean default true)

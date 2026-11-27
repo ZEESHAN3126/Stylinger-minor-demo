@@ -153,3 +153,8 @@ coverage/
 
 # ─── Local Claude/IDE run configuration (machine-specific paths) ─────────────
 .claude/
+
+.vercel
+.env*
+!.env.example
+!**/.env.example

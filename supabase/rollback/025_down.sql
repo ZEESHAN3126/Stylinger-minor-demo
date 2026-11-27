@@ -1,0 +1,12 @@
+-- 025_down.sql: rollback of 025_service_role_grants
+-- LOCAL / test databases only. Not a migration.
+-- On the local stack service_role had these privileges before 025 (platform defaults), so the
+-- correct rollback there is to do nothing. On a hosted project created without default grants,
+-- uncomment the statements below to return to the pre-025 state.
+-- revoke all on all tables in schema public from service_role;
+-- revoke all on all sequences in schema public from service_role;
+-- revoke execute on all functions in schema public from service_role;
+-- alter default privileges for role postgres in schema public revoke all on tables from service_role;
+-- alter default privileges for role postgres in schema public revoke all on sequences from service_role;
+-- alter default privileges for role postgres in schema public revoke execute on functions from service_role;
+select 1;

@@ -1,6 +1,7 @@
 -- 04_products_inventory.sql: store-owned products, sizes, stock, prices, catalog (INV-*, SEC-05/06/08, CAT-*, QR-*)
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select no_plan();
 
 create function pg_temp.mk_user(p_id uuid, p_email text, p_meta jsonb, p_confirmed boolean default true)

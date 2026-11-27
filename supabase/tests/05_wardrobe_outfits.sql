@@ -1,6 +1,7 @@
 -- 05_wardrobe_outfits.sql: wardrobe isolation and transient rule-based outfits (SEC-04/05, CUS-*, OUT-01..06)
 begin;
 create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
 select no_plan();
 
 create function pg_temp.mk_user(p_id uuid, p_email text, p_meta jsonb, p_confirmed boolean default true)
