@@ -5,6 +5,9 @@ Refuses to run against anything but 127.0.0.1/localhost. Creates throwaway @exam
 deletes them (and their objects) at the end.
 
 Run:  python -I supabase/tests/http/local_api_smoke.py   (reads backend/.env.local)
+Hosted demo project:  python -I supabase/tests/http/local_api_smoke.py --hosted <project-ref>
+      (reads backend/.env.demo.local; the URL must belong to <project-ref>; test users are created through
+       the Admin API because the hosted default mailer only delivers to organisation members)
 """
 import json
 import os
@@ -15,13 +18,18 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+HOSTED = sys.argv[2] if len(sys.argv) > 2 and sys.argv[1] == "--hosted" else None
 env = {}
-for line in (ROOT / "backend" / ".env.local").read_text(encoding="utf-8").splitlines():
+ENV_FILE = ROOT / "backend" / (".env.demo.local" if HOSTED else ".env.local")
+for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
     if "=" in line and not line.lstrip().startswith("#"):
         k, v = line.split("=", 1)
         env[k.strip()] = v.strip()
 URL, ANON, SERVICE = env["SUPABASE_URL"], env["SUPABASE_ANON_KEY"], env["SUPABASE_SERVICE_ROLE_KEY"]
-if not (URL.startswith("http://127.0.0.1:") or URL.startswith("http://localhost:")):
+if HOSTED:
+    if URL.rstrip("/") != f"https://{HOSTED}.supabase.co":
+        sys.exit("refusing: SUPABASE_URL does not belong to the given --hosted project ref")
+elif not (URL.startswith("http://127.0.0.1:") or URL.startswith("http://localhost:")):
     sys.exit("refusing to run against a non-local Supabase URL")
 
 results = []
@@ -56,7 +64,11 @@ def check(name, cond, detail=""):
 def signup(role):
     email = f"smoke-{role}-{secrets.token_hex(4)}@example.test"
     pw = "Aa1!" + secrets.token_urlsafe(12)
-    st, d = call("POST", "/auth/v1/signup", {"email": email, "password": pw, "data": {"role": role, "first_name": "Smoke"}})
+    if HOSTED:   # Admin API with the same metadata: exercises the signup trigger (role allow-list)
+        st, d = call("POST", "/auth/v1/admin/users", {"email": email, "password": pw, "email_confirm": False,
+                     "user_metadata": {"role": role, "first_name": "Smoke"}}, token=SERVICE, key=SERVICE)
+    else:
+        st, d = call("POST", "/auth/v1/signup", {"email": email, "password": pw, "data": {"role": role, "first_name": "Smoke"}})
     assert st == 200, (st, d)
     uid = d.get("id") or d["user"]["id"]
     created_users.append(uid)

@@ -20,15 +20,20 @@ Target: **GitHub repository → one Vercel project (Vercel Services) → one dep
    supabase migration list                         # local and remote columns must both show 001–024
    ```
 
+   Migration 025 grants `service_role` its table/function privileges explicitly: newer hosted projects no
+   longer add them by default (the local stack does), and the operator scripts need them.
    Migration 021 creates `pg_cron`; if the push reports it unavailable, enable *pg_cron* under
    Database → Extensions and run `supabase db push` again.
-4. **Auth** (Authentication → Sign In / Providers → Email, and URL Configuration):
+4. **Auth** (Authentication → Sign In / Providers → Email, and URL Configuration). These were pushed with
+   `supabase config push --workdir <temp-copy>` from a temporary copy of `config.toml` containing the hosted
+   Site URL and redirect URLs, after reviewing the diff and keeping hosted defaults for non-SRS settings:
    - Confirm email: **on** (FR-149)
    - Minimum password length **8**, required characters: lowercase, uppercase, digits, symbols (FR-004)
    - Email OTP expiration: **1800** seconds (FR-008)
    - Site URL: `https://<your-vercel-domain>`
    - Redirect URLs: `https://<your-vercel-domain>/auth/callback`, `https://*-<team>.vercel.app/auth/callback` (previews)
-   - The default Supabase SMTP is rate-limited; configure custom SMTP for anything beyond a demo.
+   - The default Supabase mailer only delivers to organisation members and is rate-limited: configure custom
+     SMTP before letting the public register (demo accounts are created pre-confirmed by `seed_demo.py`).
 5. **Storage**: migrations 008/020 create the buckets and limits. Verify in Storage that
    `product-images`, `store-logos` (public) and `wardrobe-images` (private) exist with 2 MB, JPEG/PNG.
 6. **Demo data** (from the repository root, with the demo project's values in `backend/.env.local`):
@@ -45,15 +50,17 @@ Target: **GitHub repository → one Vercel project (Vercel Services) → one dep
 
 1. Vercel → **Add New → Project → Import** the GitHub repository. Keep the **Root Directory at the
    repository root** (where `vercel.json` is).
-2. **Framework Preset:** if the dashboard offers **Services**, select it. `vercel.json` already
-   declares the services; Vercel documents Services as Beta on all plans.
+2. **Framework Preset: Services** (Settings → Build & Deployment → Framework Preset). It can also be set
+   with the CLI: `vercel api /v9/projects/<project> -X PATCH -F framework=services`. The explicit service
+   frameworks are required: without them Vercel stops with `MULTIPLE_FRAMEWORKS_SERVICE` (TanStack Start,
+   Nitro and Node are all detected in `frontend/`).
 3. Configuration in this repository (`vercel.json`):
 
    ```json
    {
      "services": {
-       "frontend": { "root": "frontend/" },
-       "backend":  { "root": "backend/", "entrypoint": "main:app" }
+       "frontend": { "root": "frontend/", "framework": "tanstack-start" },
+       "backend":  { "root": "backend/", "framework": "fastapi", "entrypoint": "main:app" }
      },
      "rewrites": [
        { "source": "/api/(.*)", "destination": { "service": "backend" } },
@@ -81,9 +88,18 @@ Target: **GitHub repository → one Vercel project (Vercel Services) → one dep
    | `SUPABASE_SERVICE_ROLE_KEY` | backend only (secret) | demo service-role / secret key — lockout bookkeeping |
    | `CORS_ORIGINS` | backend, optional | not needed for same-origin requests |
 
+   Use the project's **legacy JWT** `anon` and `service_role` keys (Settings → API Keys → Legacy): the backend
+   sends the service key as a Bearer token, which must be a JWT. The `sb_publishable` key also works in the
+   browser but was not used for the verified deployment.
    The backend does not need a JWT secret: it validates access tokens by calling Supabase Auth.
    Never put the service-role key in a `VITE_*` variable.
-5. Deploy a **Preview** first (push a branch or use “Redeploy” on a preview).
+5. Deploy a **Preview** first: push to a non-production branch (here `preview`); the production branch is
+   `main`. Build from Git rather than `vercel deploy` from a working copy, so that git-ignored files
+   (local `.env.local`, private notes) are never uploaded.
+6. **Deployment Protection**: new Vercel projects protect all `*.vercel.app` URLs with Vercel
+   Authentication. For a public demo either set Settings → Deployment Protection → Vercel Authentication to
+   *Only Preview Deployments* (production URL public) or add a custom domain. Automated checks of protected
+   previews use `vercel curl` / the automation-bypass header.
 
 ## 3. Preview verification (on the shared preview URL)
 

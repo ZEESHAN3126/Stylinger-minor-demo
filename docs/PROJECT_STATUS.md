@@ -43,14 +43,29 @@ re-checked with the seeded demo accounts after the same-origin API change.
 | `05_wardrobe_outfits.sql` | 36 | wardrobe isolation, administrator exclusion, mandatory fields, outfit rules, nothing persisted |
 | `06_orders_notifications_storage.sql` | 40 | read-only orders, snapshots, notification scoping, storage path ownership |
 
-## Hosted deployment
+## Hosted deployment (2026-11-28)
 
 | Item | Status |
 |---|---|
-| GitHub repository | published (see the repository's `main` branch) |
-| Hosted Supabase demo project | **not yet created** — instructions in `VERCEL_DEPLOYMENT.md` §1 |
-| Vercel project (Services) | **not yet created** — `vercel.json` prepared; instructions in `VERCEL_DEPLOYMENT.md` §2 |
-| Public URL | none yet — the application is not live |
+| GitHub repository | `main` = initial release; `preview` = release + hosting fixes (migration 025, explicit service frameworks) |
+| Hosted Supabase demo project | `Stylinger-minor-demo` (separate demo project, Seoul). Migrations 001–025 applied; `public`/`app_private` schema identical to the locally tested schema (schema dump diff = 0 lines); RLS on all 28 tables; 6 buckets, in-scope buckets 2 MB JPEG/PNG; retention cron jobs scheduled |
+| Hosted Auth | e-mail sign-up with confirmation, min 8 chars with lower/upper/digit/symbol, recovery OTP 30 min, Site URL + redirect URLs = the Vercel preview alias |
+| Demo data | `seed_demo.py`: demo customer, merchant (VERIFIED store, 3 products), administrator, wardrobe items |
+| Vercel | one project, Framework = **Services**, services `frontend` (TanStack Start) + `backend` (FastAPI), `/api/*` → backend |
+| Preview | built from the `preview` branch; protected by Vercel Deployment Protection (see limitations) |
+| Production | **not promoted yet** |
+
+### Hosted verification (preview URL + hosted database)
+
+| Check | Result |
+|---|---|
+| HTTP smoke against the hosted project (`local_api_smoke.py --hosted`) | 23 / 23 |
+| Role/ownership checks with real user JWTs (rejection notification, verified-only stores, admin sees no wardrobe/products, other merchant cannot read/modify/archive) | 9 / 9 + valid-payload takeover attempt → 42501 |
+| Deployed FastAPI (`/api/v1/auth/login`, `/api/v1/me`, lockout, generic message, safe 422) | 8 / 8 |
+| Routing | `/`, `/login` → frontend; `/api/v1/health`, `/api/docs`, `/api/openapi.json` → FastAPI |
+| Browser, customer | sign-in via same-origin `/api`, dashboard, verified stores, catalogue with availability labels, wardrobe item added and persisted after reload, Casual → 4 outfits, Winter → FR-040 message, sign-out, protected route redirect |
+| Browser, merchant | sign-in, Verified status, product with 3 sizes + variant price created, stock change persisted after reload |
+| Browser, administrator | sign-in, pending applications listed, approve one, reject one with reason, kept out of customer and merchant areas |
 
 ## Known limitations and open work
 
@@ -64,6 +79,9 @@ re-checked with the seeded demo accounts after the same-origin API change.
 - **Not done**: Playwright end-to-end suite, accessibility (axe / WCAG 2.1 AA) audit, k6 load test (NFR-001..008), daily backups (NFR-028), account deletion (G-19).
 - **Placeholders**: product categories and outfit rules are placeholders until SRS Appendix B and the colour rule (G-1, G-2) are supplied.
 - **Legacy pages**: early-access/waitlist pages from the earlier prototype are still present but are not on any role path.
+- **Public access**: the Vercel project uses Deployment Protection (Vercel Authentication); visitors without a Vercel login are redirected. It must be relaxed (or a custom domain added) for an open demo URL.
+- **E-mail**: the hosted project uses Supabase's default mailer, which only delivers to organisation members, so new public sign-ups cannot receive confirmation e-mails until custom SMTP is configured. Demo accounts are pre-confirmed.
+- **Leaked-password protection** is a paid Supabase Auth feature and is not enabled.
 - **AI virtual try-on (FASHN VTON + LoRA)**: separate research component, **not integrated and not trained** in this repository; see `ai-vton-integration-plan.md`.
 
 Requirement-level status: `requirement-implementation-matrix.md`.
