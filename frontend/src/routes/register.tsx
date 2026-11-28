@@ -163,7 +163,9 @@ function RegisterPage() {
               ))}
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Your role cannot be changed after registration.
+              {role === "merchant"
+                ? "After verifying your email and signing in, you will submit your store details for administrator approval."
+                : "Your role cannot be changed after registration."}
             </p>
           </fieldset>
 

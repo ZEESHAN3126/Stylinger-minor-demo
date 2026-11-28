@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { UploadCloud, Trash2 } from "lucide-react";
 import { PageHeader, GlassCard } from "@/components/site/dash-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,13 @@ import {
   useResubmitStore,
   useUpdateStoreSettings,
 } from "@/lib/queries";
-import { STORE_STATUS_LABEL, type Store } from "@/lib/api";
+import {
+  STORE_STATUS_LABEL,
+  publicImageUrl,
+  uploadStoreLogo,
+  validateImage,
+  type Store,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/merchant/settings")({
   head: () => ({ meta: [{ title: "Store settings — Stylinger" }] }),
@@ -65,8 +72,23 @@ function StoreSettings() {
   const resubmit = useResubmitStore();
   const [f, setF] = useState<FormState>(toForm(null));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState<string | null>(null);
+  const [logoStatus, setLogoStatus] = useState<"idle" | "uploading" | "success" | "error">("idle");
+  const [logoProgress, setLogoProgress] = useState(0);
+  const [logoError, setLogoError] = useState<string | null>(null);
 
   useEffect(() => setF(toForm(store)), [store]);
+
+  useEffect(() => {
+    if (!logoFile) {
+      setLogoPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(logoFile);
+    setLogoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logoFile]);
 
   if (isLoading || error) return <LoadState isLoading={isLoading} error={error} />;
 
@@ -153,6 +175,94 @@ function StoreSettings() {
     </div>
   );
 
+  function handleLogoSelect(file: File | null) {
+    setLogoError(null);
+    setLogoStatus("idle");
+    setLogoProgress(0);
+    if (!file) {
+      setLogoFile(null);
+      return;
+    }
+    const problem = validateImage(file);
+    if (problem) {
+      setLogoFile(null);
+      setLogoError(problem);
+      setLogoStatus("error");
+      return;
+    }
+    setLogoFile(file);
+  }
+
+  async function saveLogo() {
+    if (!store || !logoFile) return;
+    setLogoError(null);
+    setLogoStatus("uploading");
+    setLogoProgress(35);
+    try {
+      const path = await uploadStoreLogo(store.id, logoFile);
+      setLogoProgress(75);
+      await update.mutateAsync({
+        storeId: store.id,
+        settings: {
+          name: store.name,
+          address: store.address,
+          area: store.area,
+          city: store.city,
+          description: store.description,
+          business_phone: store.business_phone,
+          opening_hours: store.opening_hours,
+          tags: store.tags,
+          low_stock_threshold: store.low_stock_threshold,
+          logo_url: path,
+        },
+      });
+      setLogoProgress(100);
+      setLogoStatus("success");
+      setLogoFile(null);
+      toast.success("Store logo updated.");
+    } catch (err) {
+      setLogoProgress(0);
+      setLogoStatus("error");
+      const msg = err instanceof Error ? err.message : "Logo could not be uploaded.";
+      setLogoError(msg);
+      errorToast(err);
+    }
+  }
+
+  async function removeLogo() {
+    if (!store || !store.logo_url) return;
+    setLogoError(null);
+    setLogoStatus("uploading");
+    setLogoProgress(50);
+    try {
+      await update.mutateAsync({
+        storeId: store.id,
+        settings: {
+          name: store.name,
+          address: store.address,
+          area: store.area,
+          city: store.city,
+          description: store.description,
+          business_phone: store.business_phone,
+          opening_hours: store.opening_hours,
+          tags: store.tags,
+          low_stock_threshold: store.low_stock_threshold,
+          logo_url: null,
+        },
+      });
+      setLogoProgress(100);
+      setLogoStatus("idle");
+      setLogoFile(null);
+      toast.success("Store logo removed.");
+    } catch (err) {
+      setLogoProgress(0);
+      setLogoStatus("error");
+      errorToast(err);
+    }
+  }
+
+  const currentLogoUrl = logoPreview ?? publicImageUrl("store-logos", store?.logo_url ?? null);
+
   return (
     <>
       <PageHeader
@@ -195,6 +305,91 @@ function StoreSettings() {
             >
               Resubmit for review
             </Button>
+          )}
+        </GlassCard>
+      )}
+      {store && (
+        <GlassCard className="mb-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              {currentLogoUrl ? (
+                <img
+                  src={currentLogoUrl}
+                  alt={`${store.name} logo preview`}
+                  className="h-16 w-16 rounded-2xl border border-hairline object-cover"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-dashed border-hairline text-xs text-muted-foreground">
+                  No logo
+                </div>
+              )}
+              <div>
+                <div className="text-sm font-medium">Store logo</div>
+                <p className="text-xs text-muted-foreground">
+                  JPEG or PNG, max 2 MB. Shown to customers on verified store listings.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Label
+                htmlFor="store-logo-input"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-hairline px-4 text-xs font-medium hover:bg-muted/40"
+              >
+                <UploadCloud className="h-3.5 w-3.5" />
+                {logoFile ? "Change file" : "Choose image"}
+              </Label>
+              <input
+                id="store-logo-input"
+                type="file"
+                accept="image/jpeg,image/png"
+                className="sr-only"
+                onChange={(e) => handleLogoSelect(e.target.files?.[0] ?? null)}
+              />
+              {logoFile && (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={logoStatus === "uploading"}
+                  onClick={saveLogo}
+                  className="rounded-full bg-emerald text-emerald-foreground hover:bg-emerald-glow"
+                >
+                  {logoStatus === "uploading" ? "Uploading…" : "Upload logo"}
+                </Button>
+              )}
+              {store.logo_url && !logoFile && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={logoStatus === "uploading"}
+                  onClick={removeLogo}
+                  className="rounded-full border border-hairline text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove
+                </Button>
+              )}
+            </div>
+          </div>
+          {logoStatus === "uploading" && (
+            <div className="space-y-1" role="status" aria-live="polite">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-emerald transition-all duration-300"
+                  style={{ width: `${logoProgress}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">Uploading store logo…</p>
+            </div>
+          )}
+          {logoStatus === "success" && (
+            <p role="status" aria-live="polite" className="text-xs text-emerald-400">
+              Store logo uploaded and saved.
+            </p>
+          )}
+          {logoError && (
+            <p role="alert" className="text-xs text-destructive">
+              {logoError}
+            </p>
           )}
         </GlassCard>
       )}

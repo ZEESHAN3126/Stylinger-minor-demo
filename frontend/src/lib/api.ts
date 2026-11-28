@@ -355,7 +355,9 @@ export type StoreSettingsInput = Pick<
   | "opening_hours"
   | "tags"
   | "low_stock_threshold"
->;
+> & {
+  logo_url?: string | null;
+};
 
 /** FR-143/144. A change of name/address/area/city on a Verified store sends it back to Pending (FR-164). */
 export const updateStoreSettings = (storeId: string, s: StoreSettingsInput) =>
@@ -443,6 +445,19 @@ export async function uploadProductImage(
     .from("product-images")
     .upload(path, file, { contentType: file.type });
   if (error) throw new ApiError("Image could not be uploaded. Use a JPEG or PNG up to 2 MB.");
+  return path;
+}
+
+/** Upload to store-logos/{store_id}/{uuid}.{ext}; returns the object path. */
+export async function uploadStoreLogo(storeId: string, file: File): Promise<string> {
+  const problem = validateImage(file);
+  if (problem) throw new ApiError(problem, "22023", "logo");
+  const ext = file.type === "image/png" ? "png" : "jpg";
+  const path = `${storeId}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("store-logos")
+    .upload(path, file, { contentType: file.type });
+  if (error) throw new ApiError("Logo could not be uploaded. Use a JPEG or PNG up to 2 MB.");
   return path;
 }
 
