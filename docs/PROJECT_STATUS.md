@@ -52,8 +52,18 @@ re-checked with the seeded demo accounts after the same-origin API change.
 | Hosted Auth | e-mail sign-up with confirmation, min 8 chars with lower/upper/digit/symbol, recovery OTP 30 min, Site URL + redirect URLs = the Vercel preview alias |
 | Demo data | `seed_demo.py`: demo customer, merchant (VERIFIED store, 3 products), administrator, wardrobe items |
 | Vercel | one project, Framework = **Services**, services `frontend` (TanStack Start) + `backend` (FastAPI), `/api/*` → backend |
-| Preview | built from the `preview` branch; protected by Vercel Deployment Protection (see limitations) |
-| Production | **not promoted yet** |
+| Preview | built from the `preview` branch; Vercel Authentication applies to preview deployments only |
+| Production | **live: https://stylinger-minor-demo.vercel.app** (`main`, promoted 2026-11-28 after the preview checks); Supabase Auth Site URL and redirects point at it |
+
+### Production verification (public URL, no bypass, hosted database)
+
+| Check | Result |
+|---|---|
+| Public routes | `/`, `/login`, `/register`, `/app`, `/merchant`, `/admin`, `/api/v1/health`, `/api/docs`, `/api/openapi.json` → 200 |
+| Deployed FastAPI | 7 / 7: sign-in + `/api/v1/me` for customer, merchant and administrator; invalid token → 401; lockout on the 5th failure; locked account rejects the correct password; OpenAPI lists the auth endpoints |
+| Browser, customer | sign-in, dashboard, catalogue, wardrobe (data from the preview session persisted), Casual suggestions, sign-out |
+| Browser, merchant | sign-in, stock change persisted after reload |
+| Browser, administrator | sign-in, pending application listed, kept out of the customer area; no console errors |
 
 ### Hosted verification (preview URL + hosted database)
 
@@ -79,7 +89,6 @@ re-checked with the seeded demo accounts after the same-origin API change.
 - **Not done**: Playwright end-to-end suite, accessibility (axe / WCAG 2.1 AA) audit, k6 load test (NFR-001..008), daily backups (NFR-028), account deletion (G-19).
 - **Placeholders**: product categories and outfit rules are placeholders until SRS Appendix B and the colour rule (G-1, G-2) are supplied.
 - **Legacy pages**: early-access/waitlist pages from the earlier prototype are still present but are not on any role path.
-- **Public access**: the Vercel project uses Deployment Protection (Vercel Authentication); visitors without a Vercel login are redirected. It must be relaxed (or a custom domain added) for an open demo URL.
 - **E-mail**: the hosted project uses Supabase's default mailer, which only delivers to organisation members, so new public sign-ups cannot receive confirmation e-mails until custom SMTP is configured. Demo accounts are pre-confirmed.
 - **Leaked-password protection** is a paid Supabase Auth feature and is not enabled.
 - **AI virtual try-on (FASHN VTON + LoRA)**: separate research component, **not integrated and not trained** in this repository; see `ai-vton-integration-plan.md`.

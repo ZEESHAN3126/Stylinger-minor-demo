@@ -1,5 +1,7 @@
 # Deployment: one Vercel project, one URL, hosted Supabase demo database
 
+Current deployment: **https://stylinger-minor-demo.vercel.app** (production branch `main`; previews from other branches).
+
 Target: **GitHub repository → one Vercel project (Vercel Services) → one deployment → one domain.**
 `/api/*` is served by FastAPI (`backend/`), everything else by the TanStack Start app (`frontend/`).
 

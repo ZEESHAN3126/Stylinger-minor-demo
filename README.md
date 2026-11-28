@@ -9,6 +9,11 @@ as a college minor project against the **Stylinger SRS v1.3** and **SDD v1.3**. 
 | **Merchant** | Register one store (Pending → Verified by the administrator), manage products with per-size stock and variant prices, low-stock alerts, reports with CSV export, QR values, orders (read-only), store settings |
 | **Administrator** | Review store applications (approve / reject with reason). No access to customer wardrobes or merchant inventory (FR-165) |
 
+**Live demo:** https://stylinger-minor-demo.vercel.app — one Vercel project (frontend + FastAPI on the
+same domain, API docs at [`/api/docs`](https://stylinger-minor-demo.vercel.app/api/docs)) backed by a
+separate hosted Supabase demo database. Demo accounts (customer, merchant, administrator) are shared
+with the examiners separately; new public sign-ups need custom SMTP (see `docs/PROJECT_STATUS.md`).
+
 > The AI virtual try-on (FASHN VTON 1.5 + LoRA) is a **separate research component** and is **not**
 > part of this application. See [`docs/ai-vton-integration-plan.md`](docs/ai-vton-integration-plan.md).
 
