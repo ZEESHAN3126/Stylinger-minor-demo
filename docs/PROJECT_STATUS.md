@@ -53,7 +53,17 @@ re-checked with the seeded demo accounts after the same-origin API change.
 | Demo data | `seed_demo.py`: demo customer, merchant (VERIFIED store, 3 products), administrator, wardrobe items |
 | Vercel | one project, Framework = **Services**, services `frontend` (TanStack Start) + `backend` (FastAPI), `/api/*` → backend |
 | Preview | built from the `preview` branch; Vercel Authentication applies to preview deployments only |
+| Custom domain | `stylinger.in` → 308 → **https://www.stylinger.in** (primary), Let's Encrypt TLS, HSTS; Supabase Auth Site URL `https://stylinger.in`, redirect URLs for both hosts (verified: allowed hosts kept, unknown hosts fall back to the Site URL) |
 | Production | **live: https://stylinger-minor-demo.vercel.app** (`main`, promoted 2026-11-28 after the preview checks); Supabase Auth Site URL and redirects point at it |
+
+### Custom-domain verification (www.stylinger.in, 2026-11-28)
+
+| Check | Result |
+|---|---|
+| HTTPS / redirects | http → https; `stylinger.in/<path>` → `www.stylinger.in/<path>` (308); certificates valid |
+| Routes | `/`, `/login`, `/app`, `/merchant`, `/admin`, `/api/v1/health`, `/api/docs`, `/api/openapi.json` → 200 |
+| Deployed FastAPI | 4 / 4: login + `/api/v1/me` for customer, merchant, administrator; lockout on the 5th failure |
+| Browser | customer wardrobe item added and persisted; merchant stock change persisted; administrator sees the pending application and is kept out of merchant pages; same-origin `POST /api/v1/auth/login` on www.stylinger.in |
 
 ### Production verification (public URL, no bypass, hosted database)
 

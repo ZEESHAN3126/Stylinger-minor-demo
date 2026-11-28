@@ -1,6 +1,6 @@
 # Deployment: one Vercel project, one URL, hosted Supabase demo database
 
-Current deployment: **https://stylinger-minor-demo.vercel.app** (production branch `main`; previews from other branches).
+Current deployment: **https://www.stylinger.in** (apex `stylinger.in` redirects to it) and https://stylinger-minor-demo.vercel.app; production branch `main`, previews from other branches. Custom domains are added under Project → Settings → Domains; add each host's `/auth/callback` and `/reset-password` to Supabase Auth redirect URLs.
 
 Target: **GitHub repository → one Vercel project (Vercel Services) → one deployment → one domain.**
 `/api/*` is served by FastAPI (`backend/`), everything else by the TanStack Start app (`frontend/`).

@@ -9,8 +9,8 @@ as a college minor project against the **Stylinger SRS v1.3** and **SDD v1.3**. 
 | **Merchant** | Register one store (Pending → Verified by the administrator), manage products with per-size stock and variant prices, low-stock alerts, reports with CSV export, QR values, orders (read-only), store settings |
 | **Administrator** | Review store applications (approve / reject with reason). No access to customer wardrobes or merchant inventory (FR-165) |
 
-**Live demo:** https://stylinger-minor-demo.vercel.app — one Vercel project (frontend + FastAPI on the
-same domain, API docs at [`/api/docs`](https://stylinger-minor-demo.vercel.app/api/docs)) backed by a
+**Live demo:** https://www.stylinger.in (also https://stylinger-minor-demo.vercel.app) — one Vercel project (frontend + FastAPI on the
+same domain, API docs at [`/api/docs`](https://www.stylinger.in/api/docs)) backed by a
 separate hosted Supabase demo database. Demo accounts (customer, merchant, administrator) are shared
 with the examiners separately; new public sign-ups need custom SMTP (see `docs/PROJECT_STATUS.md`).
 
